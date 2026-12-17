@@ -206,6 +206,13 @@ function render(){
   });
   frame.src = s.target;
   history.replaceState(null, '', '#' + (cursor + 1));
+  const active = sidebar.querySelector('button[aria-current="step"]');
+  if (active) {
+    const r = active.getBoundingClientRect();
+    const box = sidebar.getBoundingClientRect();
+    if (r.top < box.top + 8) sidebar.scrollTop += r.top - box.top - 8;
+    else if (r.bottom > box.bottom - 8) sidebar.scrollTop += r.bottom - box.bottom + 8;
+  }
   fit();
 }
 
