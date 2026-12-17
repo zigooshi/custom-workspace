@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自定义工作台 · 流程导览</title>
+<style>
+  :root{
+    --bg:#FBF6EC;
+    --ink:#1D1D1F;
+    --mute:#6E6E73;
+    --accent:#A06418;
+    --line:#EAE1CC;
+    --serif:Georgia,"Songti SC","Noto Serif CJK SC",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-weight:300;
+    -webkit-font-smoothing:antialiased;
+    display:flex;
+    flex-direction:column;
+  }
+  header{padding:36px 40px 24px;text-align:center;flex:none}
+  h1{font-family:var(--serif);font-weight:400;font-size:30px;letter-spacing:0;margin:0 0 8px}
+  .sub{color:var(--mute);font-size:13px;margin:0}
+  .hr{height:1px;background:var(--line);border:0;margin:0;flex:none}
+  .layout{display:flex;flex:1;min-height:0}
+  aside{
+    width:290px;flex:none;
+    border-right:1px solid var(--line);
+    padding:28px 0 40px;
+    overflow-y:auto;
+  }
+  .flow{padding:0 28px 24px}
+  .flow h2{font-family:var(--serif);font-weight:400;font-size:16px;letter-spacing:0;margin:0 0 10px}
+  .flow .count{color:var(--mute);font-size:11px;margin:0 0 10px}
+  ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+  li button{
+    display:flex;align-items:baseline;gap:12px;width:100%;
+    padding:11px 8px;border:0;border-bottom:1px solid var(--line);
+    background:transparent;color:var(--mute);font:inherit;font-size:13px;
+    text-align:left;cursor:pointer;border-radius:4px;
+  }
+  li button:hover{color:var(--accent)}
+  li button[aria-current="step"]{color:var(--accent)}
+  .num{font-size:11px;font-variant-numeric:tabular-nums;flex:none}
+  .label{flex:1}
+  .stage{flex:1;min-width:0;display:flex;flex-direction:column}
+  .bar{
+    display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+    padding:18px 32px;border-bottom:1px solid var(--line);flex:none;
+  }
+  .now{font-size:13px;flex:1;min-width:180px}
+  .now b{font-weight:400}
+  .now .muted{color:var(--mute)}
+  .progress{color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
+  .controls{display:flex;gap:8px;align-items:center}
+  button.nav{
+    border:1px solid var(--line);background:transparent;color:var(--ink);
+    font:inherit;font-size:12px;padding:7px 14px;border-radius:6px;cursor:pointer;
+  }
+  button.nav:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+  button.nav:disabled{opacity:.35;cursor:default}
+  a.open{color:var(--mute);font-size:12px;text-decoration:none;padding:7px 4px}
+  a.open:hover{color:var(--accent)}
+  .viewport{
+    flex:1;min-height:0;position:relative;overflow:hidden;
+    background:#FFFFFF;display:flex;align-items:flex-start;justify-content:center;
+  }
+  .frame-holder{position:relative;flex:none}
+  #frame{
+    position:absolute;top:0;left:0;
+    width:780px;height:1688px;border:0;background:#FFFFFF;
+    transform-origin:0 0;
+  }
+  footer{
+    padding:16px 40px;border-top:1px solid var(--line);
+    display:flex;gap:24px;justify-content:center;flex-wrap:wrap;
+    color:var(--mute);font-size:12px;flex:none;
+  }
+  footer a{color:var(--mute);text-decoration:none}
+  footer a:hover{color:var(--accent)}
+  @media(max-width:900px){
+    .layout{flex-direction:column}
+    aside{width:100%;border-right:0;border-bottom:1px solid var(--line);max-height:220px;padding:18px 0}
+    .flow{padding:0 20px 16px}
+    .viewport{min-height:520px}
+    header{padding:24px 20px 18px}
+    .bar{padding:14px 20px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>自定义工作台 · 流程导览</h1>
+  <p class="sub">4 段流程 · 15 个节点 · 780 × 1688</p>
+</header>
+<hr class="hr">
+
+<div class="layout">
+  <aside id="sidebar"></aside>
+  <main class="stage">
+    <div class="bar">
+      <div class="now" id="now"></div>
+      <div class="progress" id="progress"></div>
+      <div class="controls">
+        <button class="nav" id="prev" type="button">上一步</button>
+        <button class="nav" id="next" type="button">下一步</button>
+        <a class="open" id="open" href="#" target="_blank" rel="noopener">新窗口打开</a>
+      </div>
+    </div>
+    <div class="viewport" id="viewport">
+      <div class="frame-holder" id="holder">
+        <iframe id="frame" title="作品预览"></iframe>
+      </div>
+    </div>
+  </main>
+</div>
+
+<footer>
+  <a href="index.html">返回入口页</a>
+  <a id="origin" href="https://codedesign.woa.com/api/output/01a27e79-ca46-7022-bb4e-8f27a55fb77c/space.html?preview=1&amp;previewWidth=780&amp;previewHeight=1688&amp;previewMode=fit" target="_blank" rel="noopener">原始在线预览</a>
+</footer>
+
+<script>
+// 流程数据原样取自 PLAN.md，名称、顺序、条数不改动
+const flows = [
+  {name:"从助手创建音乐空间", targets:["space.html","space.html?space=hub","space.html?space=chat"]},
+  {name:"WorkBuddy 创作与扫码", targets:["space.html?space=guide","space.html?space=buddy","space.html?space=check","space.html?space=push","space.html?space=inbox"]},
+  {name:"真机预览与分发", targets:["space.html?space=test","space.html?space=review","space.html?space=distribution","space.html?space=done"]},
+  {name:"体验与管理作品", targets:["space.html?space=explore","space.html?space=preview","space.html?space=mine"]}
+];
+
+const steps = [];
+flows.forEach((flow, fi) => {
+  flow.targets.forEach((target, ti) => {
+    const m = target.match(/[?&]space=([^&]*)/);
+    steps.push({flow:fi, name:flow.name, label:m ? m[1] : "space.html", target});
+  });
+});
+
+const sidebar = document.getElementById('sidebar');
+const frame = document.getElementById('frame');
+const holder = document.getElementById('holder');
+const viewport = document.getElementById('viewport');
+const nowEl = document.getElementById('now');
+const progressEl = document.getElementById('progress');
+const prev = document.getElementById('prev');
+const next = document.getElementById('next');
+const openLink = document.getElementById('open');
+
+let cursor = 0;
+
+flows.forEach((flow, fi) => {
+  const box = document.createElement('section');
+  box.className = 'flow';
+  const h = document.createElement('h2');
+  h.textContent = flow.name;
+  const c = document.createElement('p');
+  c.className = 'count';
+  c.textContent = flow.targets.length + ' 个节点';
+  const ol = document.createElement('ol');
+  steps.forEach((s, si) => {
+    if (s.flow !== fi) return;
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.step = String(si);
+    const num = document.createElement('span');
+    num.className = 'num';
+    num.textContent = String(si + 1).padStart(2, '0');
+    const label = document.createElement('span');
+    label.className = 'label';
+    label.textContent = s.label;
+    b.append(num, label);
+    b.addEventListener('click', () => go(si));
+    li.append(b);
+    ol.append(li);
+  });
+  box.append(h, c, ol);
+  sidebar.append(box);
+});
+
+function render(){
+  const s = steps[cursor];
+  nowEl.innerHTML = '';
+  const flow = document.createElement('span');
+  flow.className = 'muted';
+  flow.textContent = s.name + ' · ';
+  const b = document.createElement('b');
+  b.textContent = s.label;
+  nowEl.append(flow, b);
+  progressEl.textContent = String(cursor + 1).padStart(2, '0') + ' / ' + String(steps.length).padStart(2, '0');
+  prev.disabled = cursor === 0;
+  next.disabled = cursor === steps.length - 1;
+  openLink.href = s.target;
+  sidebar.querySelectorAll('button[data-step]').forEach(btn => {
+    if (Number(btn.dataset.step) === cursor) btn.setAttribute('aria-current','step');
+    else btn.removeAttribute('aria-current');
+  });
+  frame.src = s.target;
+  history.replaceState(null, '', '#' + (cursor + 1));
+  fit();
+}
+
+function go(i){
+  if (i < 0 || i >= steps.length) return;
+  cursor = i;
+  render();
+}
+
+function fit(){
+  const vw = viewport.clientWidth;
+  const vh = viewport.clientHeight;
+  if (!vw || !vh) return;
+  const scale = Math.min(1, vw / 780, vh / 1688);
+  frame.style.transform = 'scale(' + scale + ')';
+  holder.style.width = (780 * scale) + 'px';
+  holder.style.height = (1688 * scale) + 'px';
+}
+
+prev.addEventListener('click', () => go(cursor - 1));
+next.addEventListener('click', () => go(cursor + 1));
+window.addEventListener('resize', fit);
+window.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') go(cursor - 1);
+  if (e.key === 'ArrowRight') go(cursor + 1);
+});
+
+const fromHash = parseInt(location.hash.slice(1), 10);
+if (fromHash >= 1 && fromHash <= steps.length) cursor = fromHash - 1;
+render();
+</script>
+</body>
+</html>
